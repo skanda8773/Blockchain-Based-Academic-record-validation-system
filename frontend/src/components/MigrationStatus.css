@@ -1,0 +1,185 @@
+/* Migration Status Component Styles */
+
+.migration-status-card {
+  padding: 1.5rem;
+  background: var(--color-bg-card);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-xl);
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.migration-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.migration-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.migration-title-row h3 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.text-primary-light {
+  color: var(--color-primary-light);
+}
+
+.migration-route-box {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 1.25rem;
+  padding: 1.25rem;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: var(--radius-lg);
+}
+
+.route-node {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.route-node-label {
+  font-size: 0.725rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.route-org-name {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.route-branch-tag {
+  display: inline-block;
+  font-size: 0.8rem;
+  color: var(--color-text-secondary);
+}
+
+.route-destination-tag {
+  color: var(--color-primary-light);
+}
+
+.route-connector {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  padding: 0 0.5rem;
+}
+
+.route-connector-line {
+  position: absolute;
+  height: 1px;
+  width: 100%;
+  background: rgba(148, 163, 184, 0.28);
+  z-index: 0;
+}
+
+.route-connector-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--color-bg-tertiary);
+  border: 1px solid var(--glass-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-primary-light);
+  position: relative;
+  z-index: 1;
+}
+
+.migration-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1rem;
+}
+
+.meta-card {
+  padding: 0.85rem 1rem;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.meta-label {
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-weight: 600;
+}
+
+.meta-value {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--color-text-primary);
+}
+
+.migration-quorum-progress {
+  padding: 1rem;
+  background: rgba(99, 102, 241, 0.05);
+  border: 1px solid rgba(99, 102, 241, 0.2);
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.progress-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-primary-light);
+}
+
+.progress-count {
+  font-size: 0.8rem;
+  color: var(--color-text-secondary);
+}
+
+.migration-notice-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.75rem 1rem;
+  background: rgba(245, 158, 11, 0.08);
+  border: 1px solid rgba(245, 158, 11, 0.25);
+  border-radius: var(--radius-md);
+  font-size: 0.825rem;
+  color: var(--color-warning-light);
+}
+
+@media (max-width: 650px) {
+  .migration-route-box {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+    text-align: center;
+  }
+  .route-connector-line {
+    display: none;
+  }
+  .route-connector {
+    transform: rotate(90deg);
+  }
+}

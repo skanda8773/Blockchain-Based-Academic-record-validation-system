@@ -1,0 +1,319 @@
+{
+  "colleges": [
+    {
+      "code": "BMSCE",
+      "name": "B.M.S. College of Engineering",
+      "description": "Autonomous Engineering College Affiliated to VTU, Bull Temple Road, Bengaluru",
+      "status": "active"
+    },
+    {
+      "code": "RVCE",
+      "name": "R.V. College of Engineering",
+      "description": "Autonomous Engineering Institution Affiliated to VTU, Mysuru Road, Bengaluru",
+      "status": "active"
+    },
+    {
+      "code": "MSRIT",
+      "name": "M.S. Ramaiah Institute of Technology",
+      "description": "Autonomous Institute Affiliated to VTU, MSR Nagar, Bengaluru",
+      "status": "active"
+    },
+    {
+      "code": "DSCE",
+      "name": "Dayananda Sagar College of Engineering",
+      "description": "VTU Affiliated Engineering College, Kumaraswamy Layout, Bengaluru",
+      "status": "active"
+    },
+    {
+      "code": "SIT",
+      "name": "Siddaganga Institute of Technology",
+      "description": "Autonomous Institute Affiliated to VTU, B.H. Road, Tumakuru",
+      "status": "active"
+    },
+    {
+      "code": "PESCE",
+      "name": "P.E.S. College of Engineering",
+      "description": "Pending VTU Affiliation Verification, Mandya",
+      "status": "pending"
+    }
+  ],
+  "collegeAdmins": [
+    {
+      "collegeCode": "BMSCE",
+      "name": "Dr. Suresh Kulkarni",
+      "email": "orgadmin@example.com",
+      "department": "Examination & Academic Cell",
+      "isApproved": true
+    },
+    {
+      "collegeCode": "RVCE",
+      "name": "Dr. Meenakshi Sundaram",
+      "email": "rvceadmin@example.com",
+      "department": "Controller of Examinations",
+      "isApproved": true
+    },
+    {
+      "collegeCode": "MSRIT",
+      "name": "Prof. Arvind Deshmukh",
+      "email": "msritadmin@example.com",
+      "department": "Dean Academic Affairs",
+      "isApproved": true
+    },
+    {
+      "collegeCode": "DSCE",
+      "name": "Dr. Kavitha Rao",
+      "email": "dsceadmin@example.com",
+      "department": "Academic Records Office",
+      "isApproved": true
+    },
+    {
+      "collegeCode": "SIT",
+      "name": "Prof. Mallikarjun Swamy",
+      "email": "sitadmin@example.com",
+      "department": "Registrar Office",
+      "isApproved": true
+    },
+    {
+      "collegeCode": "PESCE",
+      "name": "Dr. Raghavendra Gowda",
+      "email": "pesceadmin@example.com",
+      "department": "Principal Office",
+      "isApproved": false
+    }
+  ],
+  "students": [
+    {
+      "collegeCode": "BMSCE",
+      "name": "K Naga Kumar",
+      "usn": "1BM22CS001",
+      "email": "student@example.com",
+      "department": "Computer Science & Engineering",
+      "batch": "2022-2026",
+      "phoneNumber": "+91 9876543210"
+    },
+    {
+      "collegeCode": "BMSCE",
+      "name": "Aarav Sharma",
+      "usn": "1BM22CS012",
+      "email": "aarav.sharma@bmsce.edu.in",
+      "department": "Computer Science & Engineering",
+      "batch": "2022-2026",
+      "phoneNumber": "+91 9845011223"
+    },
+    {
+      "collegeCode": "BMSCE",
+      "name": "Diya Nair",
+      "usn": "1BM22IS024",
+      "email": "diya.nair@bmsce.edu.in",
+      "department": "Information Science & Engineering",
+      "batch": "2022-2026",
+      "phoneNumber": "+91 9845022334"
+    },
+    {
+      "collegeCode": "BMSCE",
+      "name": "Rohan Hegde",
+      "usn": "1BM22EC031",
+      "email": "rohan.hegde@bmsce.edu.in",
+      "department": "Electronics & Communication Engineering",
+      "batch": "2022-2026",
+      "phoneNumber": "+91 9845033445"
+    },
+    {
+      "collegeCode": "BMSCE",
+      "name": "Ananya Deshpande",
+      "usn": "1BM23AI008",
+      "email": "ananya.d@bmsce.edu.in",
+      "department": "Artificial Intelligence & Machine Learning",
+      "batch": "2023-2027",
+      "phoneNumber": "+91 9845044556"
+    },
+    {
+      "collegeCode": "RVCE",
+      "name": "Vikramaditya Joshi",
+      "usn": "1RV22CS019",
+      "email": "vikram.joshi@rvce.edu.in",
+      "department": "Computer Science & Engineering",
+      "batch": "2022-2026",
+      "phoneNumber": "+91 9900112233"
+    },
+    {
+      "collegeCode": "RVCE",
+      "name": "Sneha Bhat",
+      "usn": "1RV22CS045",
+      "email": "sneha.bhat@rvce.edu.in",
+      "department": "Computer Science & Engineering",
+      "batch": "2022-2026",
+      "phoneNumber": "+91 9900223344"
+    },
+    {
+      "collegeCode": "RVCE",
+      "name": "Karthik Subramanian",
+      "usn": "1RV22EC015",
+      "email": "karthik.s@rvce.edu.in",
+      "department": "Electronics & Communication Engineering",
+      "batch": "2022-2026",
+      "phoneNumber": "+91 9900334455"
+    },
+    {
+      "collegeCode": "RVCE",
+      "name": "Meera Krishnan",
+      "usn": "1RV23AI011",
+      "email": "meera.k@rvce.edu.in",
+      "department": "Artificial Intelligence & Data Science",
+      "batch": "2023-2027",
+      "phoneNumber": "+91 9900445566"
+    },
+    {
+      "collegeCode": "MSRIT",
+      "name": "Aditya Patil",
+      "usn": "1MS22CS007",
+      "email": "aditya.patil@msrit.edu",
+      "department": "Computer Science & Engineering",
+      "batch": "2022-2026",
+      "phoneNumber": "+91 9731011223"
+    },
+    {
+      "collegeCode": "MSRIT",
+      "name": "Pooja Shetty",
+      "usn": "1MS22IS033",
+      "email": "pooja.shetty@msrit.edu",
+      "department": "Information Science & Engineering",
+      "batch": "2022-2026",
+      "phoneNumber": "+91 9731022334"
+    },
+    {
+      "collegeCode": "MSRIT",
+      "name": "Nikhil Kamath",
+      "usn": "1MS22ME018",
+      "email": "nikhil.kamath@msrit.edu",
+      "department": "Mechanical Engineering",
+      "batch": "2022-2026",
+      "phoneNumber": "+91 9731033445"
+    },
+    {
+      "collegeCode": "MSRIT",
+      "name": "Shruti Venkatesh",
+      "usn": "1MS23CS042",
+      "email": "shruti.v@msrit.edu",
+      "department": "Computer Science & Engineering",
+      "batch": "2023-2027",
+      "phoneNumber": "+91 9731044556"
+    },
+    {
+      "collegeCode": "DSCE",
+      "name": "Pranav Kulkarni",
+      "usn": "1DS22CS028",
+      "email": "pranav.k@dsce.edu.in",
+      "department": "Computer Science & Engineering",
+      "batch": "2022-2026",
+      "phoneNumber": "+91 9611011223"
+    },
+    {
+      "collegeCode": "DSCE",
+      "name": "Harshitha Gowda",
+      "usn": "1DS22EC040",
+      "email": "harshitha.g@dsce.edu.in",
+      "department": "Electronics & Communication Engineering",
+      "batch": "2022-2026",
+      "phoneNumber": "+91 9611022334"
+    },
+    {
+      "collegeCode": "DSCE",
+      "name": "Siddharth Verma",
+      "usn": "1DS22IS016",
+      "email": "siddharth.v@dsce.edu.in",
+      "department": "Information Science & Engineering",
+      "batch": "2022-2026",
+      "phoneNumber": "+91 9611033445"
+    },
+    {
+      "collegeCode": "SIT",
+      "name": "Chethan Kumar",
+      "usn": "1SI22CS014",
+      "email": "chethan.k@sit.ac.in",
+      "department": "Computer Science & Engineering",
+      "batch": "2022-2026",
+      "phoneNumber": "+91 9448011223"
+    },
+    {
+      "collegeCode": "SIT",
+      "name": "Nandini Murthy",
+      "usn": "1SI22EC022",
+      "email": "nandini.m@sit.ac.in",
+      "department": "Electronics & Communication Engineering",
+      "batch": "2022-2026",
+      "phoneNumber": "+91 9448022334"
+    },
+    {
+      "collegeCode": "SIT",
+      "name": "Varun Reddy",
+      "usn": "1SI23IS009",
+      "email": "varun.reddy@sit.ac.in",
+      "department": "Information Science & Engineering",
+      "batch": "2023-2027",
+      "phoneNumber": "+91 9448033445"
+    }
+  ],
+  "sampleCredentials": [
+    {
+      "studentEmail": "student@example.com",
+      "title": "Bachelor of Engineering in Computer Science & Engineering",
+      "credentialType": "degree",
+      "cgpa": "9.24",
+      "gradeClass": "First Class with Distinction",
+      "convocationBatch": "2026",
+      "semester": "Cumulative (Semesters 1-8)",
+      "description": "Conferred upon fulfilling all VTU B.E. curriculum and project requirements."
+    },
+    {
+      "studentEmail": "aarav.sharma@bmsce.edu.in",
+      "title": "Official Grade Transcript (Semesters 1-6)",
+      "credentialType": "transcript",
+      "cgpa": "8.92",
+      "gradeClass": "First Class with Distinction",
+      "convocationBatch": "2026",
+      "semester": "Semesters 1-6",
+      "description": "Verified cumulative semester transcript issued by B.M.S. College of Engineering."
+    },
+    {
+      "studentEmail": "vikram.joshi@rvce.edu.in",
+      "title": "Bachelor of Engineering in Computer Science & Engineering",
+      "credentialType": "degree",
+      "cgpa": "9.45",
+      "gradeClass": "First Class with Distinction",
+      "convocationBatch": "2026",
+      "semester": "Cumulative (Semesters 1-8)",
+      "description": "Conferred with University Rank Honours under VTU autonomous regulations."
+    },
+    {
+      "studentEmail": "aditya.patil@msrit.edu",
+      "title": "Provisional Degree Certificate in Computer Science & Engineering",
+      "credentialType": "provisional",
+      "cgpa": "8.65",
+      "gradeClass": "First Class with Distinction",
+      "convocationBatch": "2026",
+      "semester": "Final Year",
+      "description": "Provisional certificate valid pending annual VTU convocation."
+    },
+    {
+      "studentEmail": "pranav.k@dsce.edu.in",
+      "title": "Bachelor of Engineering in Computer Science & Engineering",
+      "credentialType": "degree",
+      "cgpa": "8.10",
+      "gradeClass": "First Class",
+      "convocationBatch": "2026",
+      "semester": "Cumulative (Semesters 1-8)",
+      "description": "Official undergraduate engineering degree verified on Ganache Ethereum."
+    },
+    {
+      "studentEmail": "chethan.k@sit.ac.in",
+      "title": "Bachelor of Engineering in Computer Science & Engineering",
+      "credentialType": "degree",
+      "cgpa": "8.78",
+      "gradeClass": "First Class with Distinction",
+      "convocationBatch": "2026",
+      "semester": "Cumulative (Semesters 1-8)",
+      "description": "Official undergraduate engineering degree conferred under VTU."
+    }
+  ]
+}
