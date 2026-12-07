@@ -1,7 +1,12 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import api, { getRecordDocumentUrl, getMobileReachableUrl } from '../utils/api';
+import api, {
+    getDocumentUrl,
+    getRecordDocumentUrl,
+    getRecordDownloadUrl,
+    getMobileReachableUrl
+} from '../utils/api';
 import { getRemainingMs, formatCountdown, formatDurationLabel } from '../utils/countdown';
 import Navbar from '../components/Navbar';
 import FileUpload from '../components/FileUpload';
@@ -9,6 +14,7 @@ import ApprovalProgress from '../components/ApprovalProgress';
 import MigrationStatus from '../components/MigrationStatus';
 import {
     IconUpload,
+    IconDownload,
     IconSearch,
     IconCopy,
     IconExternalLink,
@@ -19,7 +25,8 @@ import {
     IconRefresh,
     IconBuilding,
     IconShare,
-    IconClock
+    IconClock,
+    IconPrinter
 } from '../components/Icons';
 import { QRCodeSVG } from 'qrcode.react';
 import './Dashboard.css';
@@ -51,6 +58,8 @@ const StudentDashboard = () => {
     const [auditActivities, setAuditActivities] = useState([]);
     const [auditLoading, setAuditLoading] = useState(false);
     const [proofModalRecord, setProofModalRecord] = useState(null);
+    const [viewerRecord, setViewerRecord] = useState(null);
+    const [downloadingId, setDownloadingId] = useState(null);
 
     // Timed Verification Share Links
     const [shareLinks, setShareLinks] = useState([]);
@@ -247,6 +256,35 @@ const StudentDashboard = () => {
     const handleCopyText = (text, label = 'Copied to clipboard') => {
         navigator.clipboard.writeText(text);
         success(label);
+    };
+
+    const handleDownloadDocument = async (record) => {
+        if (!record) return;
+        const recordId = record.certificateId || record._id;
+        const downloadUrl = getRecordDownloadUrl(record);
+        const fileName = record.fileName || `${(record.title || 'certificate').replace(/[^a-zA-Z0-9_-]/g, '_')}.svg`;
+
+        setDownloadingId(recordId);
+        try {
+            const response = await fetch(downloadUrl);
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}`);
+            }
+            const blob = await response.blob();
+            const blobUrl = window.URL.createObjectURL(blob);
+            const anchor = document.createElement('a');
+            anchor.href = blobUrl;
+            anchor.download = fileName;
+            document.body.appendChild(anchor);
+            anchor.click();
+            anchor.remove();
+            window.URL.revokeObjectURL(blobUrl);
+            success(`Downloaded ${fileName}`);
+        } catch (err) {
+            window.open(downloadUrl, '_blank', 'noopener,noreferrer');
+        } finally {
+            setDownloadingId(null);
+        }
     };
 
     const handleMigrationSubmit = async (e) => {
@@ -730,17 +768,28 @@ const StudentDashboard = () => {
 
                                             <div className="student-card-footer">
                                                 {isApproved ? (
-                                                    <a
-                                                        href={getRecordDocumentUrl(record)}
-                                                        target="_blank"
-                                                        rel="noopener noreferrer"
-                                                        className="btn btn-primary btn-sm"
-                                                        style={{ flex: 1 }}
-                                                        title="View certified academic document"
-                                                    >
-                                                        <span>View Document</span>
-                                                        <IconExternalLink size={14} />
-                                                    </a>
+                                                    <>
+                                                        <button
+                                                            type="button"
+                                                            className="btn btn-primary btn-sm"
+                                                            style={{ flex: 1 }}
+                                                            onClick={() => setViewerRecord(record)}
+                                                            title="Preview & download certified academic document"
+                                                        >
+                                                            <IconFileText size={14} />
+                                                            <span>View Document</span>
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            className="btn btn-secondary btn-sm"
+                                                            onClick={() => handleDownloadDocument(record)}
+                                                            disabled={downloadingId === record._id}
+                                                            title="Download certificate file"
+                                                        >
+                                                            <IconDownload size={14} />
+                                                            <span>{downloadingId === record._id ? 'Saving…' : 'Download'}</span>
+                                                        </button>
+                                                    </>
                                                 ) : (
                                                     <button
                                                         type="button"
@@ -769,7 +818,7 @@ const StudentDashboard = () => {
                                                             onClick={() => setProofModalRecord(record)}
                                                             title="Inspect QR code & blockchain proof"
                                                         >
-                                                            <span>QR &amp; Proof</span>
+                                                            <span>QR</span>
                                                         </button>
                                                     </>
                                                 )}
@@ -1649,6 +1698,119 @@ const StudentDashboard = () => {
                                     <IconExternalLink size={14} />
                                 </a>
                             </div>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Certificate Document Viewer Modal */}
+            {viewerRecord && (
+                <div className="modal-overlay" onClick={() => setViewerRecord(null)}>
+                    <div
+                        className="modal-content card"
+                        onClick={(e) => e.stopPropagation()}
+                        style={{ maxWidth: '880px', padding: '1.35rem 1.5rem' }}
+                    >
+                        <div className="modal-header" style={{ marginBottom: '1rem', paddingBottom: '0.85rem' }}>
+                            <div>
+                                <h3 style={{ margin: 0, fontSize: '1.15rem', color: '#f8fafc' }}>{viewerRecord.title}</h3>
+                                <p style={{ margin: '0.2rem 0 0', fontSize: '0.8rem', color: 'var(--color-text-muted)' }}>
+                                    {viewerRecord.issuingOrganizationName || user?.organization?.name || 'Affiliated Institution'}
+                                    {viewerRecord.cgpa ? ` • CGPA ${viewerRecord.cgpa}` : ''}
+                                    {viewerRecord.fileName ? ` • ${viewerRecord.fileName}` : ''}
+                                </p>
+                            </div>
+                            <button type="button" className="modal-close" onClick={() => setViewerRecord(null)}>
+                                ✕
+                            </button>
+                        </div>
+
+                        <div style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            flexWrap: 'wrap',
+                            gap: '0.6rem',
+                            marginBottom: '1rem'
+                        }}>
+                            <div style={{ display: 'flex', gap: '0.55rem', flexWrap: 'wrap' }}>
+                                <button
+                                    type="button"
+                                    className="btn btn-primary btn-sm"
+                                    onClick={() => handleDownloadDocument(viewerRecord)}
+                                    disabled={downloadingId === viewerRecord._id}
+                                >
+                                    <IconDownload size={15} />
+                                    <span>{downloadingId === viewerRecord._id ? 'Downloading…' : 'Download Certificate'}</span>
+                                </button>
+                                <a
+                                    href={getRecordDocumentUrl(viewerRecord)}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="btn btn-secondary btn-sm"
+                                >
+                                    <span>Open Original Tab</span>
+                                    <IconExternalLink size={14} />
+                                </a>
+                                <button
+                                    type="button"
+                                    className="btn btn-outline btn-sm"
+                                    onClick={() => {
+                                        const docUrl = getDocumentUrl(viewerRecord._id);
+                                        const printWin = window.open(docUrl, '_blank', 'noopener,noreferrer');
+                                        if (printWin) {
+                                            printWin.addEventListener('load', () => printWin.print(), { once: true });
+                                        }
+                                    }}
+                                >
+                                    <IconPrinter size={14} />
+                                    <span>Print / Save PDF</span>
+                                </button>
+                            </div>
+
+                            <button
+                                type="button"
+                                className="btn btn-outline btn-sm"
+                                onClick={() => {
+                                    const rec = viewerRecord;
+                                    setViewerRecord(null);
+                                    openShareModal('record', rec);
+                                }}
+                            >
+                                <IconClock size={14} />
+                                <span>Share Timed Link</span>
+                            </button>
+                        </div>
+
+                        <div style={{
+                            borderRadius: 'var(--radius-lg)',
+                            border: '1px solid var(--glass-border)',
+                            background: '#070b14',
+                            overflow: 'hidden',
+                            minHeight: '420px',
+                            maxHeight: '68vh',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center'
+                        }}>
+                            {viewerRecord.fileType === 'application/pdf' || viewerRecord.fileName?.toLowerCase().endsWith('.pdf') ? (
+                                <iframe
+                                    title={viewerRecord.title}
+                                    src={getDocumentUrl(viewerRecord._id)}
+                                    style={{ width: '100%', height: '65vh', border: 'none' }}
+                                />
+                            ) : (
+                                <img
+                                    src={getDocumentUrl(viewerRecord._id)}
+                                    alt={viewerRecord.title}
+                                    style={{
+                                        maxWidth: '100%',
+                                        maxHeight: '65vh',
+                                        objectFit: 'contain',
+                                        display: 'block'
+                                    }}
+                                />
+                            )}
                         </div>
                     </div>
                 </div>

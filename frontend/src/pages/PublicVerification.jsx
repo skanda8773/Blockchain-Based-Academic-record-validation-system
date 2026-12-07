@@ -1,11 +1,10 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { useParams, useNavigate, useLocation, Link } from 'react-router-dom';
+import { useParams, useLocation, Link } from 'react-router-dom';
 import api, { getRecordDocumentUrl, getMobileReachableUrl } from '../utils/api';
 import { getRemainingMs, formatCountdown, formatDurationLabel } from '../utils/countdown';
 import {
     IconShieldCheck,
     IconBlockchain,
-    IconSearch,
     IconCopy,
     IconPrinter,
     IconCheckCircle,
@@ -14,7 +13,6 @@ import {
     IconBuilding,
     IconFingerprint,
     IconUpload,
-    IconFileText,
     IconExternalLink,
     IconCheck
 } from '../components/Icons';
@@ -25,7 +23,6 @@ import '../index.css';
 const PublicVerification = () => {
     const { recordId, shareToken: routeShareToken } = useParams();
     const location = useLocation();
-    const navigate = useNavigate();
     const { success, error: toastError } = useToast();
 
     const queryShareToken = new URLSearchParams(location.search).get('share');
@@ -371,15 +368,12 @@ const PublicVerification = () => {
         }
     };
 
-    // Handle Record ID Submit
+    // Handle Shared / Direct Certificate Unlock Submit
     const handleRecordSubmit = (e) => {
         e.preventDefault();
         const cleanId = lookupId.trim();
         if (!cleanId) return;
         if (!validateVerifierInputs()) return;
-        if (!activeShareToken && cleanId !== recordId) {
-            navigate(`/verify/${cleanId}`);
-        }
         verifySingleRecord(cleanId);
     };
 
@@ -664,16 +658,6 @@ const PublicVerification = () => {
                             <IconCheckCircle size={16} />
                             <span>Tamper Check</span>
                         </button>
-
-                        <button
-                            type="button"
-                            className={`tab ${verifyMode === 'record' ? 'active' : ''}`}
-                            onClick={() => { setVerifyMode('record'); setError(''); setDidResult(null); setZkpResult(null); setTamperResult(null); }}
-                            style={{ justifyContent: 'center' }}
-                        >
-                            <IconFileText size={16} />
-                            <span>Record ID</span>
-                        </button>
                     </div>
 
                     {/* MODE 1: VERIFY BY STUDENT DID */}
@@ -872,40 +856,26 @@ const PublicVerification = () => {
                         </div>
                     )}
 
-                    {/* MODE 4: VERIFY BY RECORD ID */}
+                    {/* DIRECT / SHARED CERTIFICATE VERIFICATION GATE */}
                     {verifyMode === 'record' && (
                         <form onSubmit={handleRecordSubmit} className="fade-in">
-                            {shareSession?.shareType === 'record' && (
-                                <div style={{
-                                    padding: '0.9rem 1rem',
-                                    background: 'rgba(99, 102, 241, 0.08)',
-                                    border: '1px solid rgba(99, 102, 241, 0.25)',
-                                    borderRadius: 'var(--radius-md)',
-                                    marginBottom: '1.1rem',
-                                    fontSize: '0.85rem',
-                                    color: 'var(--color-text-secondary)'
-                                }}>
-                                    🔐 <strong>Shared Certificate:</strong> {shareSession.recordTitle || 'Academic Credential'}
-                                    {shareSession.student?.name ? ` • Student: ${shareSession.student.name}` : ''}
-                                    <div style={{ marginTop: '0.25rem', fontSize: '0.8rem', color: 'var(--color-text-muted)' }}>
-                                        Provide your organization, full name, and reason below to unlock verification and record your audit entry.
-                                    </div>
-                                </div>
-                            )}
-
-                            <div className="input-group">
-                                <label className="input-label">Academic Certificate Record ID *</label>
-                                <div className="search-box">
-                                    <IconSearch size={18} className="text-muted" />
-                                    <input
-                                        type="text"
-                                        className="search-input font-mono"
-                                        placeholder="Paste Certificate ID (MongoDB ObjectId or QR Code ID)..."
-                                        value={lookupId}
-                                        onChange={(e) => setLookupId(e.target.value)}
-                                        readOnly={Boolean(activeShareToken && shareSession?.shareType === 'record')}
-                                        required
-                                    />
+                            <div style={{
+                                padding: '0.95rem 1rem',
+                                background: 'rgba(99, 102, 241, 0.08)',
+                                border: '1px solid rgba(99, 102, 241, 0.25)',
+                                borderRadius: 'var(--radius-md)',
+                                marginBottom: '1.15rem',
+                                fontSize: '0.86rem',
+                                color: 'var(--color-text-secondary)'
+                            }}>
+                                <strong>
+                                    {shareSession?.recordTitle
+                                        ? `Shared Certificate: ${shareSession.recordTitle}`
+                                        : 'Certificate Verification Access'}
+                                </strong>
+                                {shareSession?.student?.name ? ` • Student: ${shareSession.student.name}` : ''}
+                                <div style={{ marginTop: '0.25rem', fontSize: '0.8rem', color: 'var(--color-text-muted)' }}>
+                                    Enter your Company / Institute / University name, full name, and reason below to verify this credential on the blockchain.
                                 </div>
                             </div>
 

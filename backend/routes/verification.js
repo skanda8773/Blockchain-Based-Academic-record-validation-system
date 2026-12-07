@@ -678,7 +678,10 @@ router.get('/document/:recordId', async (req, res) => {
             fs.writeFileSync(savePath, certSvg, 'utf-8');
 
             res.setHeader('Content-Type', 'image/svg+xml');
-            res.setHeader('Content-Disposition', 'inline; filename="' + encodeURIComponent(record.fileName) + '"');
+            res.setHeader(
+                'Content-Disposition',
+                `${download === '1' || download === 'true' ? 'attachment' : 'inline'}; filename="${encodeURIComponent(record.fileName)}"`
+            );
             return res.send(certSvg);
         }
 

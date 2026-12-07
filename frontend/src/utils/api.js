@@ -50,9 +50,15 @@ api.interceptors.response.use(
     }
 );
 
-export const getDocumentUrl = (recordId) => {
+export const getDocumentUrl = (recordId, download = false) => {
     if (!recordId) return '#';
-    return `${API_BASE_URL}/verify/document/${recordId}`;
+    return `${API_BASE_URL}/verify/document/${recordId}${download ? '?download=1' : ''}`;
+};
+
+export const getRecordDownloadUrl = (record) => {
+    const id = record?.certificateId || record?._id;
+    if (!id) return '#';
+    return getDocumentUrl(id, true);
 };
 
 export const getPendingFileUrl = (tempFilePath) => {

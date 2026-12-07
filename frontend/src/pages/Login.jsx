@@ -152,16 +152,12 @@ const Login = () => {
                     </form>
 
                     <div className="auth-footer">
-                        <p style={{ marginBottom: '0.75rem' }}>
+                        <p style={{ marginBottom: 0 }}>
                             New student or affiliated college?{' '}
                             <Link to="/signup" className="link-primary">
                                 Create an account
                             </Link>
                         </p>
-                        <Link to="/verify" className="btn btn-outline btn-block btn-sm">
-                            <IconShieldCheck size={15} />
-                            <span>Public Employer &amp; Verifier Portal</span>
-                        </Link>
                     </div>
 
                     {process.env.NODE_ENV === 'development' && (
