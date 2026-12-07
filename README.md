@@ -1,228 +1,141 @@
-# Student Academic Records Blockchain System
+# VeriChain — Blockchain & Zero-Knowledge Academic Record Validation System
 
-A comprehensive blockchain-based student academic records management system with role-based access control, email verification, and multi-organization support.
+A privacy-preserving, tamper-proof academic credential management and verification platform built for **Visvesvaraya Technological University (VTU)** and its affiliated engineering colleges. Inspired by the **ZKBAR-V** (*Sensors* 2025) framework, VeriChain combines **Ethereum smart contracts (Ganache)**, **W3C-style Decentralized Identifiers (DIDs)**, **IPFS off-chain storage (Pinata)**, **SHA-256 tamper detection**, and **selective-disclosure Zero-Knowledge Proof assertions**.
+
+---
 
 ## Overview
 
-This system provides a secure, decentralized platform for managing student academic records using blockchain technology (Ganache/Ethereum). It features a complete workflow from certificate upload to blockchain verification, with support for multiple organizations and branches.
+VeriChain establishes end-to-end cryptographic trust across universities, colleges, students, and external employers/recruiters:
+
+- **VTU Multi-Tier Governance**: Top-level VTU Authority (`super_admin`) oversees new college affiliation approvals and institutional mergers, while Affiliated Colleges (`org_admin`) manage student USNs, quorum issuance, and transfers.
+- **Privacy-Preserving Verification**: Employers verify student eligibility (`CGPA >= threshold`, degree match) via Zero-Knowledge assertions or DID lookups without exposing personal documents.
+- **Timed & Audited Sharing**: Students generate expiring verification links (24-hour default or custom duration) with server-synced live countdowns, early revocation, and mandatory verifier identification logging.
+
+---
 
 ## Key Features
 
-### Authentication & Security
-- Email-based signup with verification
-- Password validation (min 8 chars, 1 uppercase, 1 number, 1 special character)
-- JWT-based authentication
-- Password reset via email
-- Role-based access control
+### Role-Based Governance
 
-### User Roles
+**VTU Authority (`super_admin`)**
+- Approve or reject new affiliated college & college admin registrations
+- Monitor university-wide colleges, admins, students, and academic records
+- Execute or approve **whole-college closure/merger data migrations** while preserving historical conferring college provenance
 
-**Super Admin**
-- Approve/reject organization admin accounts
-- View all organizations, branches, and students
-- Create new organizations and branches
-- Full system oversight
+**Affiliated College (`org_admin`)**
+- Approve or reject student enrollments and manage student rosters (USN, course, batch, phone)
+- Generate official VTU-branded SVG credentials (**Degree**, **Provisional Degree**, **Transcript**) with CGPA, grade class, convocation batch, and `ERC-5192` soulbound metadata
+- Enforce multi-admin quorum approval before on-chain anchoring and handle on-chain **revocation**
+- Approve incoming student **college-to-college transfers** (mid-degree or post-graduation)
 
-**Organization Branch Admin**
-- Approve/reject student accounts in their branch
-- Validate academic records with sloppy quorum (majority vote)
-- Handle migration requests to their branch
-- View students in their branch
+**Student Academic Wallet (`student`)**
+- Interactive **Certificate Viewer** modal with one-click **Download Certificate** (`?download=1`), Print/Save PDF, and IPFS links
+- Built-in **W3C DID** (`did:academic:...`) & scannable QR codes + live Ganache Ethereum proof check
+- **Timed Share Links** (`24h` default or custom hours/minutes) with live countdowns, employer activation/view counts, and early revocation
+- Real-time **Verifier Audit Trail** showing which organization, verifier, and reason inspected each credential
+- **Account Profile Editor** (`Edit Profile` across all roles)
 
-**Student**
-- Upload academic certificates to IPFS
-- Track approval progress (e.g., "2/3 admins approved")
-- Grant/revoke read-only access to admins
-- Request migration to different org/branch
-- View all their academic records
-- Verify certificates on blockchain
+**Public Trust Gateway (`/verify`)**
+- Accessible via shared/timed links with no login required (removed from admin & login portals)
+- Three clean verification modes:
+  1. **Student DID** — Full portfolio verification against Ethereum & IPFS
+  2. **Zero-Knowledge Proof** — Selective eligibility checks (`minCgpa`, `requiredDegree`) with zero PII leakage
+  3. **Tamper Check** — Drag-and-drop SHA-256 verification flagging even a 1-byte modification
+- Enforces **mandatory Verifier Identification** (*Company / Institute / University Name*, *Verifier Full Name*, and *Reason*) on every verification route and timed link (`HTTP 410 Gone` on expiration/revocation)
 
-### Core Workflows
-
-**Sloppy Quorum Approval System**
-- Academic records require majority approval (>50%) from branch admins
-- Example: 3 admins -> 2 must approve, 4 admins -> 3 must approve
-- Real-time progress tracking
-
-**File Upload & Validation**
-- Files stored on IPFS (Pinata) for decentralized storage
-- SHA-256 hash for duplicate detection
-- Prevents re-uploading already approved, rejected, or pending files
-- Only commits to blockchain after majority approval
-
-**Blockchain Verification**
-- Cryptographic verification of certificates
-- Prevents fake transaction hashes
-- Immutable proof of authenticity
-- Public verification without login
+---
 
 ## Technology Stack
 
-**Backend:**
-- Node.js & Express.js
-- MongoDB & Mongoose
-- Ganache (Ethereum blockchain)
-- Web3.js
-- Nodemailer (Gmail)
-- Pinata (IPFS)
-- JWT & bcrypt
+- **Frontend**: React 18, React Router DOM, Axios, QRCodeSVG, custom dark-glass UI (`Dashboard.css`, `Auth.css`, `Navbar.css`)
+- **Backend**: Node.js, Express.js, MongoDB & Mongoose, JWT, bcryptjs, Multer, Nodemailer
+- **Blockchain**: Solidity `^0.8.0` (`blockchain/AcademicRecords.sol`), `solc`, Web3.js, Ganache (`PORT 8545`/`7545`), automatic offline transaction queue (`blockchainQueue.js`)
+- **Decentralized Storage**: Pinata IPFS API with local certified file fallback
 
-**Frontend:**
-- React 18
-- React Router v6
-- Axios
-- Modern CSS (Dark mode, Glassmorphism)
+---
 
-**Blockchain:**
-- Ganache (Ethereum)
-- Solidity 0.8.0
-- Custom smart contracts
+## Project Structure
+
+```text
+Blockchain-Based-Academic-record-validation-system/
+├── blockchain/
+│   └── AcademicRecords.sol          # Immutable record storage & on-chain revocation
+├── backend/
+│   ├── data/vtu_dataset.json        # Seed dataset (6 VTU colleges, admins, 19 students, credentials)
+│   ├── models/                      # User, Organization, AcademicRecord, MigrationRequest, AuditEvent, VerificationShareLink
+│   ├── routes/                      # auth.js, superAdmin.js, orgAdmin.js, student.js, verification.js
+│   ├── scripts/
+│   │   ├── seed.js
+│   │   └── seedVtuDataset.js        # Idempotent VTU colleges, students & sample credentials seeder
+│   ├── utils/                       # blockchainService.js, blockchainQueue.js, certificateSvg.js, ipfs.js
+│   └── server.js
+├── frontend/
+│   ├── src/
+│   │   ├── components/              # Navbar, ProfileModal, ApprovalProgress, MigrationStatus, ActionModal
+│   │   ├── context/                 # AuthContext, ToastContext
+│   │   ├── pages/                   # Login, Signup, SuperAdminDashboard, OrgAdminDashboard, StudentDashboard, PublicVerification
+│   │   └── utils/                   # api.js, countdown.js
+└── VeriChain_BMSCE_Presentation.pptx
+```
+
+---
 
 ## Quick Start
 
 ### Prerequisites
-- Node.js (v16 or higher)
-- MongoDB (v5 or higher)
-- Ganache
-- Gmail account (for email verification)
-- Pinata account (for IPFS storage)
+- **Node.js** (v16+)
+- **Ganache** (CLI on port `8545` or GUI on `7545`)
+- **MongoDB** (Atlas or local instance)
 
-### Installation
+### Setup & Run
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/pradyumnamohan/Beta2.0.git
-   cd Beta2.0
+   git clone https://github.com/skanda8773/Blockchain-Based-Academic-record-validation-system.git
+   cd Blockchain-Based-Academic-record-validation-system
    ```
 
-2. **Backend Setup**
+2. **Configure & start Blockchain (Ganache)**
    ```bash
-   cd backend
-   npm install
-   cp .env.example .env
-   # Edit .env with your configuration
-   node scripts/seed.js
-   npm start
-   ```
-
-3. **Frontend Setup**
-   ```bash
-   cd frontend
-   npm install
-   echo "REACT_APP_API_URL=http://localhost:5000/api" > .env
-   npm start
-   ```
-
-4. **Blockchain Setup**
-   ```bash
-   # Start Ganache
    ganache --port 8545 --deterministic &
-   
-   # Deploy smart contract
-   cd backend
-   node setupBlockchain.js
    ```
 
-### Default Login
-- **Email:** admin@example.com
-- **Password:** Admin@123
+3. **Backend setup & VTU dataset seeding**
+   ```bash
+   npm --prefix backend install
+   cp backend/.env.example backend/.env
+   # Update backend/.env with your MONGODB_URI, JWT_SECRET, PINATA_JWT, and GANACHE_URL
 
-## Documentation
+   # Deploy smart contract (if not already deployed)
+   node backend/setupBlockchain.js
 
-Detailed documentation is available in the `Documentations and setups` folder:
+   # Seed VTU colleges, admins, students, and sample credentials
+   npm --prefix backend run seed:vtu
 
-- **[QUICKSTART.md](Documentations%20and%20setups/QUICKSTART.md)** - Get started in 5 minutes
-- **[BACKEND_SETUP.md](Documentations%20and%20setups/BACKEND_SETUP.md)** - Complete backend setup guide
-- **[FRONTEND_SETUP.md](Documentations%20and%20setups/FRONTEND_SETUP.md)** - Frontend configuration
-- **[BLOCKCHAIN_STATUS.md](Documentations%20and%20setups/BLOCKCHAIN_STATUS.md)** - Blockchain integration status
-- **[BLOCKCHAIN_SECURITY.md](Documentations%20and%20setups/BLOCKCHAIN_SECURITY.md)** - Security features
-- **[EMAIL_IPFS_CONFIG.md](Documentations%20and%20setups/EMAIL_IPFS_CONFIG.md)** - Email and IPFS setup
-- **[MONGODB_SETUP.md](Documentations%20and%20setups/MONGODB_SETUP.md)** - MongoDB installation guide
-- **[VERIFY_CERTIFICATES.md](Documentations%20and%20setups/VERIFY_CERTIFICATES.md)** - Certificate verification guide
+   # Start backend (port 5001)
+   npm --prefix backend run dev
+   ```
 
-## Project Structure
+4. **Frontend setup**
+   ```bash
+   npm --prefix frontend install
+   npm --prefix frontend start
+   ```
+   Open [http://localhost:3000](http://localhost:3000).
 
-```
-Beta2.0/
-├── backend/                 # Node.js/Express backend
-│   ├── models/             # MongoDB models
-│   ├── routes/             # API routes
-│   ├── middleware/         # Auth & role check
-│   ├── utils/              # Utilities (IPFS, email, blockchain)
-│   └── scripts/            # Database seed scripts
-│
-├── frontend/               # React frontend
-│   ├── src/
-│   │   ├── pages/         # Dashboard pages
-│   │   ├── components/    # Reusable components
-│   │   ├── context/       # Auth context
-│   │   └── utils/         # API utilities
-│   └── public/
-│
-├── blockchain/             # Smart contracts
-│   └── AcademicRecords.sol
-│
-└── Documentations and setups/  # Detailed documentation
-```
-
-## API Endpoints
-
-### Authentication
-- `POST /api/auth/signup` - Register user
-- `POST /api/auth/login` - Login
-- `GET /api/auth/verify-email/:token` - Verify email
-- `POST /api/auth/forgot-password` - Request password reset
-- `POST /api/auth/reset-password/:token` - Reset password
-
-### Super Admin
-- `GET /api/super-admin/admin-requests` - Pending admin approvals
-- `POST /api/super-admin/approve-admin/:userId` - Approve admin
-- `GET /api/super-admin/dashboard` - Dashboard data
-
-### Org Admin
-- `GET /api/org-admin/student-requests` - Pending student approvals
-- `POST /api/org-admin/approve-student/:userId` - Approve student
-- `GET /api/org-admin/pending-records` - Records pending approval
-- `POST /api/org-admin/approve-record/:recordId` - Approve record
-- `POST /api/org-admin/reject-record/:recordId` - Reject record
-
-### Student
-- `POST /api/student/upload-record` - Upload academic record
-- `GET /api/student/records` - Get all records
-- `POST /api/student/grant-access/:recordId/:adminId` - Grant access
-- `POST /api/student/verify-blockchain/:recordId` - Verify certificate
-
-## Security Features
-
-- Password hashing with bcrypt
-- JWT token authentication
-- Email verification required before login
-- Account approval required (except super admin)
-- Role-based route protection
-- File hash verification
-- Branch-specific access control
-- Cryptographic blockchain verification
-- Prevention of fake transaction hashes
-
-## Team
-
-This project is developed and maintained by:
-- **Pradyumna Mohan**
-- **Pooja Karnam**
-- **Prajwal Athreyas S**
-
-## License
-
-**Copyright © 2025 Pradyumna Mohan, Pooja Karnam, Prajwal Athreyas S. All Rights Reserved.**
-
-This is proprietary software. Unauthorized copying, modification, distribution, or use of this software, via any medium, is strictly prohibited without explicit written permission from the copyright holders.
-
-For licensing inquiries or permissions, please contact the project team.
-
-## Support
-
-For issues and questions, please refer to the documentation in the `Documentations and setups` folder or create an issue on GitHub.
+### Default Seeded Accounts (Password: `Admin@123`)
+- **VTU Authority (Super Admin)**: `admin@example.com`
+- **BMSCE College Admin**: `orgadmin@example.com`
+- **Student (BMSCE)**: `student@example.com`
+- **Pending College Demo (`PESCE`)**: `pesceadmin@example.com` (awaiting VTU Super Admin approval)
 
 ---
 
-**Built using Ganache, React, and Node.js**
+## Core API Endpoints
+
+- **Auth & Profile**: `POST /api/auth/signup`, `POST /api/auth/verify-email`, `POST /api/auth/login`, `GET /api/auth/profile`, `PUT /api/auth/profile`
+- **VTU Super Admin**: `GET /api/super-admin/dashboard`, `GET /api/super-admin/admin-requests`, `POST /api/super-admin/approve-admin/:userId`, `POST /api/super-admin/migrate-college`, `POST /api/super-admin/approve-org-admin-migration/:requestId`
+- **College Org Admin**: `GET/POST/PUT/DELETE /api/org-admin/students`, `POST /api/org-admin/generate-certificate`, `POST /api/org-admin/approve-record/:recordId`, `POST /api/org-admin/revoke-record/:recordId`, `POST /api/org-admin/approve-migration/:requestId`
+- **Student**: `GET /api/student/records`, `GET /api/student/identity`, `GET /api/student/verification-activity`, `POST/GET /api/student/share-links`, `DELETE /api/student/share-links/:linkId`, `POST /api/student/request-migration`
+- **Public Verifier**: `POST /api/verify/did`, `POST /api/verify/zkp-assertion`, `POST /api/verify/file-tamper-check`, `GET /api/verify/share/:token`, `POST /api/verify/share/:token/verify`, `GET /api/verify/document/:recordId?download=1`
