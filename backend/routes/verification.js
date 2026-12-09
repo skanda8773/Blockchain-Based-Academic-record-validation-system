@@ -184,6 +184,38 @@ async function verifyRecordPayload(recordId, auditSource = 'public', verifierInf
 }
 
 /**
+ * Shared helper to resolve a student by full DID, did:academic:<id>, or raw ObjectId.
+ */
+async function findStudentByDid(rawDid) {
+    const cleanDid = rawDid ? rawDid.trim() : '';
+    if (!cleanDid) return null;
+
+    let student = await User.findOne({ did: cleanDid, role: 'student' })
+        .populate('organizationId', 'name code')
+        .populate('branchId', 'name code')
+        .lean();
+
+    if (!student && cleanDid.startsWith('did:academic:')) {
+        const potentialId = cleanDid.replace('did:academic:', '');
+        if (mongoose.Types.ObjectId.isValid(potentialId)) {
+            student = await User.findOne({ _id: potentialId, role: 'student' })
+                .populate('organizationId', 'name code')
+                .populate('branchId', 'name code')
+                .lean();
+        }
+    }
+
+    if (!student && mongoose.Types.ObjectId.isValid(cleanDid)) {
+        student = await User.findOne({ _id: cleanDid, role: 'student' })
+            .populate('organizationId', 'name code')
+            .populate('branchId', 'name code')
+            .lean();
+    }
+
+    return student;
+}
+
+/**
  * @route   POST /api/verify/did
  * @desc    Verify student credentials by Student DID with mandatory verifier company/institute details and reason
  * @access  Public
@@ -223,27 +255,7 @@ router.post('/did', async (req, res) => {
         const cleanDid = did.trim();
 
         // Find student by did or id
-        let student = await User.findOne({ did: cleanDid, role: 'student' })
-            .populate('organizationId', 'name code')
-            .populate('branchId', 'name code')
-            .lean();
-
-        if (!student && cleanDid.startsWith('did:academic:')) {
-            const potentialId = cleanDid.replace('did:academic:', '');
-            if (mongoose.Types.ObjectId.isValid(potentialId)) {
-                student = await User.findOne({ _id: potentialId, role: 'student' })
-                    .populate('organizationId', 'name code')
-                    .populate('branchId', 'name code')
-                    .lean();
-            }
-        }
-
-        if (!student && mongoose.Types.ObjectId.isValid(cleanDid)) {
-            student = await User.findOne({ _id: cleanDid, role: 'student' })
-                .populate('organizationId', 'name code')
-                .populate('branchId', 'name code')
-                .lean();
-        }
+        const student = await findStudentByDid(cleanDid);
 
         if (!student) {
             return res.status(404).json({
@@ -469,13 +481,77 @@ router.post('/file-tamper-check', upload.single('file'), async (req, res) => {
 });
 
 /**
+ * @route   GET /api/verify/zkp-degrees
+ * @desc    Return distinct approved credential titles for a Student DID so ZKP verifier can select a degree without exposing grades/PII
+ * @access  Public
+ */
+router.get('/zkp-degrees', async (req, res) => {
+    try {
+        const { did } = req.query;
+        if (!did || !did.trim()) {
+            return res.status(400).json({ success: false, message: 'Student DID is required.' });
+        }
+
+        const student = await findStudentByDid(did);
+        if (!student) {
+            return res.status(404).json({ success: false, message: 'No student found for this DID.' });
+        }
+
+        const records = await AcademicRecord.find({
+            studentId: student._id,
+            status: 'approved'
+        }).select('title credentialType cgpa createdAt').sort({ createdAt: -1 }).lean();
+
+        const typeOrder = { degree: 0, provisional: 1, transcript: 2, extracurricular: 3 };
+        const seenTitles = new Map();
+        for (const rec of records) {
+            const title = (rec.title || '').trim();
+            if (!title) continue;
+            const key = title.toLowerCase();
+            const recType = rec.credentialType || 'degree';
+            const recHasCgpa = rec.cgpa !== undefined && rec.cgpa !== null && String(rec.cgpa).trim() !== '' && !Number.isNaN(parseFloat(rec.cgpa));
+            const existing = seenTitles.get(key);
+            if (!existing) {
+                seenTitles.set(key, {
+                    title,
+                    credentialType: recType,
+                    hasCgpa: recHasCgpa
+                });
+            } else {
+                const preferCurrent = (typeOrder[recType] ?? 9) < (typeOrder[existing.credentialType] ?? 9);
+                seenTitles.set(key, {
+                    title: preferCurrent ? title : existing.title,
+                    credentialType: preferCurrent ? recType : existing.credentialType,
+                    hasCgpa: existing.hasCgpa || recHasCgpa
+                });
+            }
+        }
+
+        const degrees = Array.from(seenTitles.values()).sort(
+            (a, b) => (typeOrder[a.credentialType] ?? 9) - (typeOrder[b.credentialType] ?? 9)
+        );
+
+        return res.json({
+            success: true,
+            data: {
+                degrees,
+                count: degrees.length
+            }
+        });
+    } catch (error) {
+        console.error('ZKP Degrees lookup error:', error);
+        return res.status(500).json({ success: false, message: 'Error fetching available degrees for DID.' });
+    }
+});
+
+/**
  * @route   POST /api/verify/zkp-assertion
- * @desc    Zero-Knowledge Proof Assertion Verification (ZKBAR-V Section 3.3 GDPR privacy compliance)
+ * @desc    Zero-Knowledge Proof Assertion Verification (exact CGPA & selected degree without disclosing grades/PII)
  * @access  Public
  */
 router.post('/zkp-assertion', async (req, res) => {
     try {
-        const { did, minCgpa, requiredDegree, verifierOrg, verifierName, reason, shareToken } = req.body;
+        const { did, exactCgpa, minCgpa, requiredDegree, verifierOrg, verifierName, reason, shareToken } = req.body;
 
         if (shareToken) {
             const shareCheck = await validateAndTrackShareToken(shareToken, { trackOpen: false });
@@ -494,54 +570,80 @@ router.post('/zkp-assertion', async (req, res) => {
             return res.status(400).json({ success: false, message: 'Student Decentralized Identifier (DID) is required.' });
         }
 
+        const rawCgpaInput = exactCgpa !== undefined && exactCgpa !== null && String(exactCgpa).trim() !== ''
+            ? String(exactCgpa).trim()
+            : (minCgpa !== undefined && minCgpa !== null && String(minCgpa).trim() !== '' ? String(minCgpa).trim() : '');
+
+        let requestedCgpa = null;
+        if (rawCgpaInput !== '') {
+            requestedCgpa = parseFloat(rawCgpaInput);
+            if (Number.isNaN(requestedCgpa) || requestedCgpa < 0 || requestedCgpa > 10) {
+                return res.status(400).json({ success: false, message: 'Please enter a valid CGPA between 0 and 10.' });
+            }
+        }
+
         const verifierCheck = validateVerifierDetails(req.body);
         if (!verifierCheck.valid) {
             return res.status(400).json({ success: false, message: verifierCheck.message });
         }
 
         const cleanDid = did.trim();
-        const student = await User.findOne({
-            $or: [{ did: cleanDid }, { _id: mongoose.Types.ObjectId.isValid(cleanDid) ? cleanDid : null }],
-            role: 'student'
-        }).populate('organizationId', 'name code').populate('branchId', 'name code').lean();
+        const student = await findStudentByDid(cleanDid);
 
         if (!student) {
             return res.status(404).json({ success: false, message: 'No student found for this DID.' });
         }
 
-        // Find student's active credentials
+        // Find student's approved credentials ordered newest first
         const records = await AcademicRecord.find({
             studentId: student._id,
             status: 'approved'
-        }).lean();
+        }).sort({ createdAt: -1 }).lean();
 
         if (records.length === 0) {
             return res.status(404).json({ success: false, message: 'No on-chain academic credentials found for this student DID.' });
         }
 
-        // Primary degree record
-        const primaryRecord = records[0];
+        const normalizedRequiredDegree = requiredDegree ? requiredDegree.trim().toLowerCase() : '';
+        const matchingRecords = normalizedRequiredDegree
+            ? records.filter((r) => (r.title || '').trim().toLowerCase() === normalizedRequiredDegree)
+                .concat(records.filter((r) => {
+                    const t = (r.title || '').trim().toLowerCase();
+                    return t !== normalizedRequiredDegree && t.includes(normalizedRequiredDegree);
+                }))
+            : records;
 
-        // Evaluate assertion criteria
-        const actualCgpa = parseFloat(primaryRecord.cgpa) || 9.0;
-        const requestedMinCgpa = minCgpa ? parseFloat(minCgpa) : 0;
-        const cgpaSatisfied = actualCgpa >= requestedMinCgpa;
+        const degreeMatches = matchingRecords.length > 0;
+        // Prefer matching record that has a numeric CGPA stored (avoid falling back to unrelated/blank records)
+        const targetRecord = (degreeMatches ? matchingRecords : records).find(
+            (r) => r.cgpa !== undefined && r.cgpa !== null && String(r.cgpa).trim() !== '' && !Number.isNaN(parseFloat(r.cgpa))
+        ) || (degreeMatches ? matchingRecords[0] : records[0]);
 
-        const degreeMatches = requiredDegree
-            ? primaryRecord.title.toLowerCase().includes(requiredDegree.toLowerCase().trim())
-            : true;
+        const rawStoredCgpa = targetRecord?.cgpa !== undefined && targetRecord?.cgpa !== null
+            ? String(targetRecord.cgpa).trim()
+            : '';
+        const actualCgpa = rawStoredCgpa !== '' ? parseFloat(rawStoredCgpa) : Number.NaN;
+        const hasStoredCgpa = !Number.isNaN(actualCgpa);
 
-        const overallProofValid = cgpaSatisfied && degreeMatches && primaryRecord.status === 'approved';
+        if (hasStoredCgpa && requestedCgpa === null) {
+            return res.status(400).json({ success: false, message: 'Please enter the exact CGPA value to verify for this credential.' });
+        }
+
+        const cgpaSatisfied = hasStoredCgpa
+            ? (requestedCgpa !== null && Math.abs(actualCgpa - requestedCgpa) < 1e-6)
+            : (requestedCgpa === null);
+
+        const overallProofValid = cgpaSatisfied && degreeMatches && targetRecord?.status === 'approved';
 
         // Generate cryptographic ZK-Assertion commitment hash
         const crypto = require('crypto');
         const proofNonce = crypto.randomBytes(16).toString('hex');
         const zkProofHash = crypto.createHash('sha256')
-            .update(`${cleanDid}:${primaryRecord.fileHash}:${overallProofValid}:${proofNonce}`)
+            .update(`${cleanDid}:${targetRecord.fileHash}:${overallProofValid}:${requestedCgpa ?? 'award'}:${proofNonce}`)
             .digest('hex');
 
         // Record audit event
-        await recordAuditEvent(primaryRecord._id, 'certificate_verified', null, {
+        await recordAuditEvent(targetRecord._id, 'certificate_verified', null, {
             source: 'zero_knowledge_proof_assertion',
             verifierOrg: verifierCheck.verifierInfo.verifierOrg,
             verifierName: verifierCheck.verifierInfo.verifierName,
@@ -551,18 +653,31 @@ router.post('/zkp-assertion', async (req, res) => {
             assertionResult: overallProofValid
         });
 
+        const selectedDegreeLabel = requiredDegree ? requiredDegree.trim() : targetRecord.title;
+        let statement;
+        if (!hasStoredCgpa) {
+            statement = overallProofValid
+                ? `Subject DID "${student.did || cleanDid}" cryptographically proves verified unrevoked award/credential "${selectedDegreeLabel}" at ${student.organizationId?.name || 'Institution'} (no CGPA field on award) without exposing personal records.`
+                : `Subject DID "${student.did || cleanDid}" could not satisfy Zero-Knowledge verification for award/credential "${selectedDegreeLabel}".`;
+        } else {
+            statement = overallProofValid
+                ? `Subject DID "${student.did || cleanDid}" cryptographically proves exact CGPA = ${rawCgpaInput} for "${selectedDegreeLabel}" at ${student.organizationId?.name || 'Institution'} without exposing transcripts or full records.`
+                : `Subject DID "${student.did || cleanDid}" did not match the exact claimed CGPA (${rawCgpaInput}) or selected degree "${selectedDegreeLabel}". Actual on-chain values remain private.`;
+        }
+
         return res.json({
             success: true,
             data: {
-                proofProtocol: 'ZKBAR-V zk-SNARK Compatible Assertion (W3C DID + Ethereum)',
+                proofProtocol: 'ZKBAR-V zk-SNARK Compatible Exact Assertion (W3C DID + Ethereum)',
                 zkProofHash: `0x${zkProofHash}`,
                 proofTimestamp: new Date(),
                 assertionResult: overallProofValid,
-                statement: `Subject DID "${student.did || cleanDid}" cryptographically satisfies all criteria: Holds active verified degree from ${student.organizationId?.name || 'Institution'}${minCgpa ? ` with CGPA >= ${minCgpa}` : ''}.`,
+                statement,
                 details: {
                     credentialStatus: 'ON-CHAIN VERIFIED & UNREVOKED',
                     institution: student.organizationId?.name || 'Accredited University',
                     degreeCriterionMet: degreeMatches,
+                    cgpaApplicable: hasStoredCgpa,
                     cgpaCriterionMet: cgpaSatisfied,
                     zeroPIIExposed: true,
                     gdprFerpaCompliant: true

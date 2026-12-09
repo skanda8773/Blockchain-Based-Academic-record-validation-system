@@ -271,15 +271,14 @@ const Signup = () => {
 
                                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                                     <div className="input-group">
-                                        <label className="input-label">University Seat No (USN) *</label>
+                                        <label className="input-label">University Seat No (USN)</label>
                                         <input
                                             type="text"
                                             name="usn"
                                             className="input-field font-mono"
-                                            placeholder="1BM22CS001"
+                                            placeholder="1BM25CS001 (auto if blank)"
                                             value={formData.usn}
                                             onChange={handleChange}
-                                            required
                                             disabled={loading}
                                         />
                                     </div>

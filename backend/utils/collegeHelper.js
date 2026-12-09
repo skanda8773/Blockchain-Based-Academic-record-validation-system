@@ -259,7 +259,52 @@ async function executeWholeCollegeMigration({
     };
 }
 
+const DEFAULT_USN_SERIES_PREFIX = '1BM25CS';
+
+/**
+ * Generates the next available sequential USN in the 1BM25CS series (e.g. 1BM25CS001, 1BM25CS002).
+ */
+async function generateNextSeriesUsn(prefix = DEFAULT_USN_SERIES_PREFIX) {
+    const escapedPrefix = prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const existing = await User.find({
+        usn: { $regex: `^${escapedPrefix}\\d+$`, $options: 'i' }
+    }).select('usn').lean();
+
+    const usedNumbers = new Set();
+    const pattern = new RegExp(`^${escapedPrefix}(\\d+)$`, 'i');
+    for (const u of existing) {
+        const match = u.usn && u.usn.match(pattern);
+        if (match) {
+            const num = parseInt(match[1], 10);
+            if (!Number.isNaN(num) && num > 0) {
+                usedNumbers.add(num);
+            }
+        }
+    }
+
+    let nextNum = 1;
+    while (usedNumbers.has(nextNum)) {
+        nextNum += 1;
+    }
+
+    return `${prefix}${String(nextNum).padStart(3, '0')}`;
+}
+
+/**
+ * Resolves a student's USN on creation: keeps an explicit full USN or auto-assigns the next 1BM25CS series USN.
+ */
+async function resolveNewStudentUsn(rawUsn) {
+    const trimmed = rawUsn ? rawUsn.trim().toUpperCase() : '';
+    if (!trimmed || trimmed === DEFAULT_USN_SERIES_PREFIX) {
+        return generateNextSeriesUsn(DEFAULT_USN_SERIES_PREFIX);
+    }
+    return trimmed;
+}
+
 module.exports = {
+    DEFAULT_USN_SERIES_PREFIX,
+    generateNextSeriesUsn,
+    resolveNewStudentUsn,
     ensureDefaultCollegeBucket,
     getCollegeAdminIds,
     executeStudentCollegeTransfer,

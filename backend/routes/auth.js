@@ -6,7 +6,7 @@ const Organization = require('../models/Organization');
 const Branch = require('../models/Branch');
 const { validatePassword } = require('../utils/passwordValidator');
 const { protect, generateToken } = require('../middleware/auth');
-const { ensureDefaultCollegeBucket } = require('../utils/collegeHelper');
+const { ensureDefaultCollegeBucket, resolveNewStudentUsn } = require('../utils/collegeHelper');
 const {
     generateVerificationToken,
     sendVerificationEmail,
@@ -160,10 +160,14 @@ router.post('/signup', async (req, res) => {
         // IMPORTANT: Every new College Admin registration MUST be approved by VTU (Super Admin), even in dev mode!
         const userApproved = role === 'super_admin' ? true : (role === 'org_admin' ? false : isDev);
 
+        const resolvedUsn = role === 'student'
+            ? await resolveNewStudentUsn(usn)
+            : (usn ? usn.trim().toUpperCase() : undefined);
+
         const user = await User.create({
             email: email.toLowerCase().trim(),
             name: name ? name.trim() : email.split('@')[0],
-            usn: usn ? usn.trim().toUpperCase() : undefined,
+            usn: resolvedUsn,
             department: department ? department.trim() : (course ? course.trim() : (branchCode ? branchCode.toUpperCase() : undefined)),
             course: course ? course.trim() : (department ? department.trim() : (role === 'student' ? 'Undergraduate Program' : undefined)),
             batch: batch ? batch.trim() : undefined,

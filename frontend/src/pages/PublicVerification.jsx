@@ -55,9 +55,12 @@ const PublicVerification = () => {
     // ZKP Assertion Form State (ZKBAR-V Section 3.3 GDPR Selective Disclosure)
     const [zkpForm, setZkpForm] = useState({
         did: '',
-        minCgpa: '7.5',
+        exactCgpa: '',
         requiredDegree: ''
     });
+    const [zkpAvailableDegrees, setZkpAvailableDegrees] = useState([]);
+    const [zkpDegreesLoading, setZkpDegreesLoading] = useState(false);
+    const [zkpDegreesStatus, setZkpDegreesStatus] = useState('');
     const [zkpResult, setZkpResult] = useState(null);
     const [zkpLoading, setZkpLoading] = useState(false);
 
@@ -284,11 +287,70 @@ const PublicVerification = () => {
         }
     };
 
+    // Auto-fetch available degrees whenever the verifier enters a Student DID in ZKP mode
+    useEffect(() => {
+        const cleanDid = zkpForm.did.trim();
+        if (!cleanDid || cleanDid.length < 8) {
+            setZkpAvailableDegrees([]);
+            setZkpDegreesStatus('');
+            setZkpForm((prev) => (prev.requiredDegree ? { ...prev, requiredDegree: '' } : prev));
+            return undefined;
+        }
+
+        let cancelled = false;
+        const timer = setTimeout(async () => {
+            setZkpDegreesLoading(true);
+            setZkpDegreesStatus('');
+            try {
+                const res = await api.get('/verify/zkp-degrees', { params: { did: cleanDid } });
+                if (cancelled) return;
+                const degrees = res.data?.data?.degrees || [];
+                setZkpAvailableDegrees(degrees);
+                if (degrees.length === 0) {
+                    setZkpDegreesStatus('No approved credentials found for this DID.');
+                    setZkpForm((prev) => ({ ...prev, requiredDegree: '' }));
+                } else {
+                    setZkpDegreesStatus('');
+                    setZkpForm((prev) => {
+                        const stillValid = degrees.some((d) => d.title === prev.requiredDegree);
+                        if (stillValid) return prev;
+                        return { ...prev, requiredDegree: degrees.length === 1 ? degrees[0].title : '' };
+                    });
+                }
+            } catch (err) {
+                if (cancelled) return;
+                setZkpAvailableDegrees([]);
+                setZkpDegreesStatus(err.response?.data?.message || 'Unable to load degrees for this DID.');
+                setZkpForm((prev) => (prev.requiredDegree ? { ...prev, requiredDegree: '' } : prev));
+            } finally {
+                if (!cancelled) {
+                    setZkpDegreesLoading(false);
+                }
+            }
+        }, 300);
+
+        return () => {
+            cancelled = true;
+            clearTimeout(timer);
+        };
+    }, [zkpForm.did]);
+
     // Handle ZKP Assertion Submit (ZKBAR-V selective disclosure)
+    const selectedZkpDegreeObj = zkpAvailableDegrees.find((d) => d.title === zkpForm.requiredDegree) || null;
+    const selectedZkpHasCgpa = selectedZkpDegreeObj ? Boolean(selectedZkpDegreeObj.hasCgpa) : true;
+
     const handleZkpSubmit = async (e) => {
         e.preventDefault();
         if (!zkpForm.did.trim()) {
             toastError('Please enter the Student DID');
+            return;
+        }
+        if (!zkpForm.requiredDegree) {
+            toastError('Please select a degree or credential from the dropdown');
+            return;
+        }
+        if (selectedZkpHasCgpa && (zkpForm.exactCgpa === '' || Number.isNaN(parseFloat(zkpForm.exactCgpa)))) {
+            toastError('Please enter the exact CGPA value to verify');
             return;
         }
         if (!validateVerifierInputs()) return;
@@ -299,7 +361,9 @@ const PublicVerification = () => {
 
         try {
             const response = await api.post('/verify/zkp-assertion', {
-                ...zkpForm,
+                did: zkpForm.did,
+                ...(selectedZkpHasCgpa ? { exactCgpa: zkpForm.exactCgpa } : {}),
+                requiredDegree: zkpForm.requiredDegree,
                 ...verifierInfo,
                 ...(activeShareToken ? { shareToken: activeShareToken } : {})
             });
@@ -716,7 +780,7 @@ const PublicVerification = () => {
                                 color: 'var(--color-text-secondary)',
                                 lineHeight: 1.5
                             }}>
-                                🛡️ <strong>ZKBAR-V Selective Disclosure Protocol (MDPI Sensors 2025):</strong> Verify that a candidate satisfies specific qualification criteria (e.g. CGPA &ge; 7.5 and Degree = Computer Science) <em>without</em> revealing their full transcript, exact CGPA, or personal data. Cryptographic zero-knowledge commitment protects student privacy under GDPR &amp; FERPA.
+                                🛡️ <strong>ZKBAR-V Selective Disclosure Protocol (MDPI Sensors 2025):</strong> Verify that a candidate holds the selected degree and an <strong>exact claimed CGPA</strong> (neither greater than nor less than the on-chain value) <em>without</em> revealing their full transcript or exposing the true CGPA when unmatched.
                             </div>
 
                             <div className="input-group">
@@ -736,31 +800,79 @@ const PublicVerification = () => {
 
                             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1rem' }}>
                                 <div className="input-group">
-                                    <label className="input-label">Minimum CGPA Threshold (Selective Criterion)</label>
-                                    <input
-                                        type="number"
-                                        step="0.1"
-                                        min="0"
-                                        max="10"
+                                    <label className="input-label">Select Available Degree / Credential *</label>
+                                    <select
                                         className="input-field"
-                                        placeholder="e.g. 7.5 or 8.0"
-                                        value={zkpForm.minCgpa}
-                                        onChange={(e) => setZkpForm({ ...zkpForm, minCgpa: e.target.value })}
-                                    />
-                                    <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>
-                                        ZK prover verifies if CGPA &ge; this value without disclosing the actual CGPA number.
-                                    </span>
+                                        value={zkpForm.requiredDegree}
+                                        onChange={(e) => {
+                                            const chosenTitle = e.target.value;
+                                            const chosenObj = zkpAvailableDegrees.find((d) => d.title === chosenTitle);
+                                            setZkpForm((prev) => ({
+                                                ...prev,
+                                                requiredDegree: chosenTitle,
+                                                exactCgpa: chosenObj && !chosenObj.hasCgpa ? '' : prev.exactCgpa
+                                            }));
+                                        }}
+                                        disabled={zkpDegreesLoading || zkpAvailableDegrees.length === 0}
+                                        required
+                                    >
+                                        <option value="">
+                                            {!zkpForm.did.trim()
+                                                ? '-- Enter Candidate DID first --'
+                                                : zkpDegreesLoading
+                                                    ? 'Loading available credentials...'
+                                                    : zkpAvailableDegrees.length === 0
+                                                        ? 'No verified credentials available'
+                                                        : '-- Select Degree / Credential --'}
+                                        </option>
+                                        {zkpAvailableDegrees.map((deg) => (
+                                            <option key={deg.title} value={deg.title}>
+                                                {deg.title} ({deg.credentialType}{!deg.hasCgpa ? ' • No CGPA' : ''})
+                                            </option>
+                                        ))}
+                                    </select>
+                                    {zkpDegreesStatus && (
+                                        <span style={{ fontSize: '0.75rem', color: '#f87171', marginTop: '0.25rem', display: 'block' }}>
+                                            {zkpDegreesStatus}
+                                        </span>
+                                    )}
                                 </div>
 
                                 <div className="input-group">
-                                    <label className="input-label">Required Degree / Major (Optional Filter)</label>
-                                    <input
-                                        type="text"
-                                        className="input-field"
-                                        placeholder="e.g. Computer Science, Engineering, MBA"
-                                        value={zkpForm.requiredDegree}
-                                        onChange={(e) => setZkpForm({ ...zkpForm, requiredDegree: e.target.value })}
-                                    />
+                                    <label className="input-label">
+                                        {selectedZkpDegreeObj && !selectedZkpHasCgpa
+                                            ? 'CGPA Verification (Award / Co-Curricular)'
+                                            : 'Claimed CGPA (Exact Value) *'}
+                                    </label>
+                                    {selectedZkpDegreeObj && !selectedZkpHasCgpa ? (
+                                        <div style={{
+                                            padding: '0.68rem 0.9rem',
+                                            background: 'rgba(16, 185, 129, 0.08)',
+                                            border: '1px solid rgba(16, 185, 129, 0.25)',
+                                            borderRadius: 'var(--radius-md)',
+                                            fontSize: '0.84rem',
+                                            color: '#6ee7b7'
+                                        }}>
+                                            N/A — Uploaded reward/award has no CGPA grade. ZKP verifies on-chain authenticity &amp; non-revoked status.
+                                        </div>
+                                    ) : (
+                                        <>
+                                            <input
+                                                type="number"
+                                                step="0.01"
+                                                min="0"
+                                                max="10"
+                                                className="input-field"
+                                                placeholder="e.g. 9.18"
+                                                value={zkpForm.exactCgpa}
+                                                onChange={(e) => setZkpForm({ ...zkpForm, exactCgpa: e.target.value })}
+                                                required={selectedZkpHasCgpa}
+                                            />
+                                            <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>
+                                                ZK prover checks exact equality (CGPA = entered value, not &gt; or &lt;) without disclosing actual CGPA.
+                                            </span>
+                                        </>
+                                    )}
                                 </div>
                             </div>
 
@@ -769,7 +881,13 @@ const PublicVerification = () => {
                             <button
                                 type="submit"
                                 className="btn btn-primary btn-block btn-lg"
-                                disabled={zkpLoading || !zkpForm.did.trim() || !verifierComplete}
+                                disabled={
+                                    zkpLoading ||
+                                    !zkpForm.did.trim() ||
+                                    !zkpForm.requiredDegree ||
+                                    (selectedZkpHasCgpa && zkpForm.exactCgpa === '') ||
+                                    !verifierComplete
+                                }
                             >
                                 {zkpLoading ? 'Evaluating Zero-Knowledge Proof...' : 'Evaluate Zero-Knowledge Assertion'}
                             </button>
@@ -958,15 +1076,19 @@ const PublicVerification = () => {
                                 </div>
                             </div>
                             <div style={{ padding: '0.75rem 1rem', background: 'rgba(255,255,255,0.03)', borderRadius: 'var(--radius-md)', border: '1px solid rgba(255,255,255,0.06)' }}>
-                                <div style={{ fontSize: '0.7rem', color: 'var(--color-text-muted)' }}>CGPA CRITERION CHECK</div>
+                                <div style={{ fontSize: '0.7rem', color: 'var(--color-text-muted)' }}>
+                                    {zkpResult.details?.cgpaApplicable === false ? 'AWARD / CO-CURRICULAR' : 'EXACT CGPA VERIFICATION'}
+                                </div>
                                 <div style={{ fontSize: '0.9rem', fontWeight: 600, color: zkpResult.details?.cgpaCriterionMet ? '#34d399' : '#f87171', marginTop: '0.2rem' }}>
-                                    {zkpResult.details?.cgpaCriterionMet ? '✓ Minimum CGPA Met' : '✕ Below Required CGPA'}
+                                    {zkpResult.details?.cgpaApplicable === false
+                                        ? (zkpResult.details?.cgpaCriterionMet ? '✓ No CGPA Required (Authentic Award)' : '✕ Unexpected CGPA Claimed')
+                                        : (zkpResult.details?.cgpaCriterionMet ? '✓ Exact CGPA Matched' : '✕ Exact CGPA Mismatch')}
                                 </div>
                             </div>
                             <div style={{ padding: '0.75rem 1rem', background: 'rgba(255,255,255,0.03)', borderRadius: 'var(--radius-md)', border: '1px solid rgba(255,255,255,0.06)' }}>
                                 <div style={{ fontSize: '0.7rem', color: 'var(--color-text-muted)' }}>DEGREE MATCH CHECK</div>
                                 <div style={{ fontSize: '0.9rem', fontWeight: 600, color: zkpResult.details?.degreeCriterionMet ? '#34d399' : '#f87171', marginTop: '0.2rem' }}>
-                                    {zkpResult.details?.degreeCriterionMet ? '✓ Degree Verified' : '✕ Major Mismatch'}
+                                    {zkpResult.details?.degreeCriterionMet ? '✓ Degree Verified' : '✕ Degree Mismatch'}
                                 </div>
                             </div>
                             <div style={{ padding: '0.75rem 1rem', background: 'rgba(255,255,255,0.03)', borderRadius: 'var(--radius-md)', border: '1px solid rgba(255,255,255,0.06)' }}>

@@ -17,7 +17,7 @@ const { generateFileHash } = require('../utils/fileHash');
 const { uploadToIPFS } = require('../utils/ipfs');
 const { validatePassword } = require('../utils/passwordValidator');
 const { generateAcademicCertificateSvg } = require('../utils/certificateSvg');
-const { ensureDefaultCollegeBucket, getCollegeAdminIds, executeStudentCollegeTransfer } = require('../utils/collegeHelper');
+const { ensureDefaultCollegeBucket, getCollegeAdminIds, executeStudentCollegeTransfer, resolveNewStudentUsn } = require('../utils/collegeHelper');
 
 // Configure multer for certificate uploads
 const storage = multer.memoryStorage();
@@ -253,11 +253,13 @@ router.post('/students', protect, authorize('org_admin'), async (req, res) => {
             ? req.user.branchId
             : (await ensureDefaultCollegeBucket(req.user.organizationId))._id;
 
+        const resolvedUsn = await resolveNewStudentUsn(usn);
+
         const student = await User.create({
             email: cleanEmail,
             password: studentPassword,
             name: name ? name.trim() : '',
-            usn: usn ? usn.trim().toUpperCase() : '',
+            usn: resolvedUsn,
             course: course ? course.trim() : '',
             department: course ? course.trim() : '',
             batch: batch ? batch.trim() : '',

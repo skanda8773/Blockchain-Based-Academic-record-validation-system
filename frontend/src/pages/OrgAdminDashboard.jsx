@@ -209,6 +209,34 @@ const OrgAdminDashboard = () => {
     // STUDENT CRUD ACTIONS
     // ----------------------------------------------------
 
+    const getNextUsnInSeries = (studentList = students, prefix = '1BM25CS') => {
+        const usedNumbers = new Set();
+        const pattern = new RegExp(`^${prefix}(\\d+)$`, 'i');
+        for (const s of studentList) {
+            const match = s.usn && s.usn.match(pattern);
+            if (match) {
+                const num = parseInt(match[1], 10);
+                if (!Number.isNaN(num) && num > 0) usedNumbers.add(num);
+            }
+        }
+        let nextNum = 1;
+        while (usedNumbers.has(nextNum)) nextNum += 1;
+        return `${prefix}${String(nextNum).padStart(3, '0')}`;
+    };
+
+    const handleOpenAddStudentModal = () => {
+        setNewStudentData({
+            name: '',
+            email: '',
+            usn: getNextUsnInSeries(students),
+            course: '',
+            batch: '',
+            phoneNumber: '',
+            password: 'Student@123'
+        });
+        setShowAddStudentModal(true);
+    };
+
     const handleAddStudentSubmit = async (e) => {
         e.preventDefault();
         try {
@@ -583,7 +611,7 @@ const OrgAdminDashboard = () => {
                         </button>
                         <button
                             className="btn btn-secondary"
-                            onClick={() => setShowAddStudentModal(true)}
+                            onClick={handleOpenAddStudentModal}
                         >
                             <IconUsers size={18} />
                             <span>Add Student</span>
@@ -713,7 +741,7 @@ const OrgAdminDashboard = () => {
                                 </div>
                                 <h3>No Students Enrolled</h3>
                                 <p>No active students found in this branch. Click "Add Student" above to enroll students directly.</p>
-                                <button className="btn btn-primary" onClick={() => setShowAddStudentModal(true)}>
+                                <button className="btn btn-primary" onClick={handleOpenAddStudentModal}>
                                     Enroll First Student
                                 </button>
                             </div>
@@ -1228,14 +1256,13 @@ const OrgAdminDashboard = () => {
 
                             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.75rem' }}>
                                 <div className="input-group">
-                                    <label className="input-label">University Seat No (USN / Roll No) *</label>
+                                    <label className="input-label">University Seat No (USN / Roll No)</label>
                                     <input
                                         type="text"
                                         className="input-field"
-                                        placeholder="e.g. 1BM22CS045"
+                                        placeholder="e.g. 1BM25CS002 (auto if blank)"
                                         value={newStudentData.usn}
                                         onChange={(e) => setNewStudentData({ ...newStudentData, usn: e.target.value.toUpperCase() })}
-                                        required
                                     />
                                 </div>
 
@@ -1343,7 +1370,7 @@ const OrgAdminDashboard = () => {
                                     <input
                                         type="text"
                                         className="input-field"
-                                        placeholder="e.g. 1BM22CS045"
+                                        placeholder="e.g. 1BM25CS001"
                                         value={editStudentData.usn}
                                         onChange={(e) => setEditStudentData({ ...editStudentData, usn: e.target.value.toUpperCase() })}
                                     />
@@ -1485,7 +1512,7 @@ const OrgAdminDashboard = () => {
                                     <input
                                         type="text"
                                         className="input-field"
-                                        placeholder="e.g. 1BM22CS045"
+                                        placeholder="e.g. 1BM25CS001"
                                         value={certForm.usn}
                                         onChange={(e) => setCertForm({ ...certForm, usn: e.target.value.toUpperCase() })}
                                         required

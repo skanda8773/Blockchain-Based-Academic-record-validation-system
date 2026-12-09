@@ -135,7 +135,7 @@ async function seedDefaultAccounts() {
                 email: 'student@example.com',
                 password: 'Admin@123',
                 name: 'K Naga Kumar',
-                usn: '1BM22CS001',
+                usn: '1BM25CS001',
                 course: 'Computer Science & Engineering',
                 batch: '2022-2026',
                 phoneNumber: '+91 9876543210'
@@ -144,7 +144,7 @@ async function seedDefaultAccounts() {
                 email: 'knaga5157@gmail.com',
                 password: 'Admin@123',
                 name: 'Naga Kumar K',
-                usn: '1BM22CS088',
+                usn: '1BM25CS088',
                 course: 'Computer Science & Engineering',
                 batch: '2022-2026',
                 phoneNumber: '+91 9876543211'
